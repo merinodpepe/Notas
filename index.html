@@ -19,7 +19,7 @@
   --p-sans:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
   --p-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
   /* semánticos (oscuro por defecto) */
-  --bg:var(--p-night-900); --ink:#EEF3F1; --muted:#97A7A2;
+  --bg:var(--p-night-900); --ink:#EEF3F1; --muted:#BCC9C5;
   --pane:rgba(255,255,255,.055); --pane-strong:rgba(255,255,255,.1);
   --edge:rgba(255,255,255,.16); --edge-top:rgba(255,255,255,.34); --line:rgba(255,255,255,.1);
   --ok:#86E0A8; --warn:#F4B63D; --bad:#FF8F7D;
@@ -29,7 +29,7 @@
   --radius:22px; --radius-s:14px; --blur:24px;
 }
 :root[data-theme="light"]{
-  --bg:var(--p-mist-100); --ink:#0F1917; --muted:#51615C;
+  --bg:var(--p-mist-100); --ink:#0F1917; --muted:#34423D;
   --pane:rgba(255,255,255,.55); --pane-strong:rgba(255,255,255,.8);
   --edge:rgba(255,255,255,.9); --edge-top:#fff; --line:rgba(15,25,23,.12);
   --ok:#136a40; --warn:#8a5a00; --bad:#b3341f; --shadow:0 14px 40px rgba(30,50,45,.14);
@@ -37,7 +37,7 @@
 }
 @media (prefers-color-scheme:light){
   :root:not([data-theme="dark"]){
-    --bg:var(--p-mist-100); --ink:#0F1917; --muted:#51615C;
+    --bg:var(--p-mist-100); --ink:#0F1917; --muted:#34423D;
     --pane:rgba(255,255,255,.55); --pane-strong:rgba(255,255,255,.8);
     --edge:rgba(255,255,255,.9); --edge-top:#fff; --line:rgba(15,25,23,.12);
     --ok:#136a40; --warn:#8a5a00; --bad:#b3341f; --shadow:0 14px 40px rgba(30,50,45,.14);
@@ -79,7 +79,8 @@ h1 small{display:block;font:500 13px/1.3 var(--p-sans);letter-spacing:0;text-tra
 
 /* ===== Cristal ===== */
 .pane{background:var(--pane);border:1px solid var(--edge);border-top-color:var(--edge-top);border-radius:var(--radius);
-  backdrop-filter:blur(var(--blur)) saturate(1.5);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);box-shadow:var(--shadow)}
+  backdrop-filter:blur(var(--blur)) saturate(1.5);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--edge-top),inset 0 -1px 0 color-mix(in oklab,var(--edge) 40%,transparent)}
 
 .app{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:20px;align-items:start}
 .tiles{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
@@ -91,7 +92,7 @@ h1 small{display:block;font:500 13px/1.3 var(--p-sans);letter-spacing:0;text-tra
 .tile .code{grid-area:code;font:800 26px/1 var(--p-display);letter-spacing:.03em;color:var(--ct)}
 .tile .name{grid-area:name;font-size:12px;color:var(--muted);line-height:1.3;margin-top:3px}
 .tile .num{grid-area:num;align-self:center;text-align:right;font:900 40px/.9 var(--p-display);font-variant-numeric:tabular-nums}
-.tile .num small{display:block;font:600 11px/1.2 var(--p-sans);color:var(--muted);margin-top:3px}
+.tile .num small{display:block;font:600 12px/1.2 var(--p-sans);color:var(--muted);margin-top:3px}
 .tile .num.w{font-size:22px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
 .tile .num.ok{color:var(--ok)} .tile .num.bad{color:var(--bad)} .tile .num.warn{color:var(--warn)}
 .tile .mini{grid-area:bar;margin-top:12px}
@@ -119,7 +120,7 @@ h2{margin:0;font:800 28px/1 var(--p-display);letter-spacing:.03em;text-transform
 .hero{margin:18px 0 6px}
 .hero .lab{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .hero .big{font:900 clamp(96px,22vw,200px)/.82 var(--p-display);letter-spacing:-.01em;color:var(--ct);
-  text-shadow:0 0 60px color-mix(in oklab,var(--c) 55%,transparent);font-variant-numeric:tabular-nums;margin:6px 0 4px}
+  text-shadow:0 0 60px color-mix(in oklab,var(--c) 55%,transparent);font-variant-numeric:tabular-nums;margin:6px 0 4px;padding-bottom:.17em}
 .hero .big.word{font-size:clamp(56px,13vw,120px);text-transform:uppercase}
 .hero .big.bad{color:var(--bad);text-shadow:none}
 .hero .big.ok{color:var(--ok)}
@@ -127,6 +128,8 @@ h2{margin:0;font:800 28px/1 var(--p-display);letter-spacing:.03em;text-transform
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px;background:var(--c)}
 .legend .l-hyp::before{background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 6px)}
+.legend .l-mark{margin-left:auto}
+.legend .l-mark::before{display:none}
 .legend .l-need::before{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 details{margin-top:10px;font-size:13px;color:var(--muted)}
 summary{cursor:pointer;min-height:28px}
@@ -146,6 +149,10 @@ h3{font:700 12px/1 var(--p-sans);letter-spacing:.1em;text-transform:uppercase;co
 .pick input{accent-color:var(--c);width:16px;height:16px}
 .realin{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:var(--pane-strong);text-align:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
 .realin::placeholder{color:var(--muted);font-weight:400}
+.realin:hover{border-color:var(--ink)}
+.realin[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in oklab,var(--bad) 25%,transparent)}
+.err{color:var(--bad);font-size:12px;font-weight:600;margin-top:4px}
+.err:empty{display:none}
 .hyp{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);min-height:44px}
 .hyp input[type=range]{flex:1;accent-color:var(--c);height:28px;min-width:0}
 .hyp b{min-width:42px;text-align:right;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
@@ -376,7 +383,8 @@ function renderDetail(fresh){
     const c=st.comps[k], isT=st.target===k, pend=c.real==null;
     return `<div class="comp ${isT?'target':''}">
       <div><div class="cn">${name}</div><div class="cw">Peso ${w}%</div>
-        <label class="pick"><input type="radio" name="tgt" value="${k}" ${isT?'checked':''}> Quiero saber esta nota</label></div>
+        <label class="pick"><input type="radio" name="tgt" value="${k}" ${isT?'checked':''}> Quiero saber esta nota</label>
+        <div class="err" id="err-${k}" role="alert"></div></div>
       <input class="realin" type="text" inputmode="decimal" placeholder="—" data-k="${k}" aria-label="Nota real de ${name}" value="${c.real==null?'':String(c.real).replace('.',',')}">
       <div class="hyp">${pend&&!isT ? `<span>Supuesto</span><input type="range" min="0" max="10" step="0.25" value="${c.hyp}" data-k="${k}" class="hypr" aria-label="Supuesto para ${name}"><b id="hv-${k}">${fmt(c.hyp)}</b>`
         : isT&&pend ? '<span>Esta es la incógnita</span>' : '<span>Nota real puesta</span>'}</div></div>`;
@@ -387,7 +395,13 @@ function renderDetail(fresh){
     <h3>Tus notas</h3><div class="comps">${rows}</div>
     <div class="quick"><span>Poner todos los supuestos a</span>${[0,5,7,10].map(x=>`<button data-all="${x}">${x}</button>`).join('')}</div>
     <div id="extras"></div>`;
-  d.querySelectorAll('.realin').forEach(i=>i.onchange=()=>{ st.comps[i.dataset.k].real=parseNum(i.value); save(); renderAll(); });
+  d.querySelectorAll('.realin').forEach(i=>i.onchange=()=>{
+    const raw=i.value.trim(), err=$('err-'+i.dataset.k);
+    if(raw===''){ st.comps[i.dataset.k].real=null; }
+    else { const n=parseFloat(raw.replace(',','.'));
+      if(!isFinite(n)||n<0||n>10){ i.setAttribute('aria-invalid','true'); err.textContent='Escribe un número entre 0 y 10.'; return; }
+      st.comps[i.dataset.k].real=n; }
+    save(); renderAll(); });
   d.querySelectorAll('.hypr').forEach(i=>i.oninput=()=>{ st.comps[i.dataset.k].hyp=parseFloat(i.value); $('hv-'+i.dataset.k).textContent=fmt(parseFloat(i.value)); save(); renderTiles(); renderResult(); });
   d.querySelectorAll('input[name=tgt]').forEach(i=>i.onchange=()=>{ st.target=i.value; save(); renderAll(); });
   d.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{ for(const k in st.comps) st.comps[k].hyp=+b.dataset.all; save(); renderAll(); });
@@ -411,7 +425,7 @@ function renderResult(){
     borrow=`<div class="borrow">Cada punto que bajes en <b>«${S[1]}»</b> lo pagas con <b>+${fmt(S[2]/tgt[2])}</b> en «${tn}».</div>`; }
   $('hero').innerHTML = `<div class="lab">${n.impossible||n.already?'Estado':'Necesitas sacar'}</div>${big}<div class="sub">${sub1}</div>
     <div class="bud" style="margin-top:18px">${budget(sub)}</div>
-    <div class="legend"><span>Ganado</span><span class="l-hyp">Supuesto</span><span class="l-need">Lo que falta</span><span style="margin-left:auto">| marca = 5 de 10</span></div>
+    <div class="legend"><span>Ganado</span><span class="l-hyp">Supuesto</span><span class="l-need">Lo que falta</span><span class="l-mark">La raya marca el 5 de 10</span></div>
     ${borrow}<details><summary>Ver la cuenta</summary><code>${formula}</code></details>`;
   const bv=$('bigv'); if(bv){ const to=n.value; if(prev!==undefined && prev!=='') { bv.dataset.v=prev; tween(bv,to); } else { bv.dataset.v=to; } }
 
