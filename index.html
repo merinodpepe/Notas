@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="description" content="Qué nota necesitas en cada examen y entrega para aprobar el cuatrimestre.">
+<title>Notas del cuatri</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230B1011'/%3E%3Ccircle cx='11' cy='13' r='7' fill='%23F4B63D'/%3E%3Ccircle cx='21' cy='19' r='7' fill='%23EE5B43' fill-opacity='.85'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens: primitivos -> semánticos -> componentes ===== */
+:root{
+  /* primitivos: colores de comida + noche de taller */
+  --p-saffron:#F4B63D; --p-pistachio:#A3CF62; --p-tomato:#EE5B43; --p-blueberry:#5C92F0; --p-peach:#F7A28F;
+  --p-night-900:#0A0F10; --p-night-700:#16201F; --p-mist-100:#E7EDEB;
+  --p-sans:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --p-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
+  /* semánticos (oscuro por defecto) */
+  --bg:var(--p-night-900); --ink:#EEF3F1; --muted:#97A7A2;
+  --pane:rgba(255,255,255,.055); --pane-strong:rgba(255,255,255,.1);
+  --edge:rgba(255,255,255,.16); --edge-top:rgba(255,255,255,.34); --line:rgba(255,255,255,.1);
+  --ok:#86E0A8; --warn:#F4B63D; --bad:#FF8F7D;
+  --shadow:0 18px 50px rgba(0,0,0,.35);
+  --glow-base:.16; --glow-gain:.5;
+  /* componentes */
+  --radius:22px; --radius-s:14px; --blur:24px;
+}
+:root[data-theme="light"]{
+  --bg:var(--p-mist-100); --ink:#0F1917; --muted:#51615C;
+  --pane:rgba(255,255,255,.55); --pane-strong:rgba(255,255,255,.8);
+  --edge:rgba(255,255,255,.9); --edge-top:#fff; --line:rgba(15,25,23,.12);
+  --ok:#136a40; --warn:#8a5a00; --bad:#b3341f; --shadow:0 14px 40px rgba(30,50,45,.14);
+  --glow-base:.22; --glow-gain:.55; color-scheme:light;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="dark"]){
+    --bg:var(--p-mist-100); --ink:#0F1917; --muted:#51615C;
+    --pane:rgba(255,255,255,.55); --pane-strong:rgba(255,255,255,.8);
+    --edge:rgba(255,255,255,.9); --edge-top:#fff; --line:rgba(15,25,23,.12);
+    --ok:#136a40; --warn:#8a5a00; --bad:#b3341f; --shadow:0 14px 40px rgba(30,50,45,.14);
+    --glow-base:.22; --glow-gain:.55; color-scheme:light;
+  }
+}
+/* el color de cada asignatura como texto: en claro se oscurece para dar contraste */
+.s{--ct:var(--c)}
+:root[data-theme="light"] .s{--ct:color-mix(in oklab,var(--c) 45%,#101a18)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .s{--ct:color-mix(in oklab,var(--c) 45%,#101a18)}}
+
+/* ===== Base ===== */
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 var(--p-sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 16px 72px}
+
+/* campo de luz detrás del cristal: una luz por asignatura, su fuerza = lo cerca que está de aprobar */
+.field{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.field i{position:absolute;left:var(--x);top:var(--y);width:54vmax;height:54vmax;border-radius:50%;
+  background:radial-gradient(closest-side,var(--c),transparent);opacity:var(--glow,.2);
+  filter:blur(38px);transform:translate(-50%,-50%);transition:opacity .7s ease}
+
+/* ===== Cabecera ===== */
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{margin:0;font:800 clamp(30px,6vw,46px)/.95 var(--p-display);letter-spacing:.01em;text-transform:uppercase}
+h1 small{display:block;font:500 13px/1.3 var(--p-sans);letter-spacing:0;text-transform:none;color:var(--muted);margin-top:6px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--edge);background:var(--pane);
+  backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));cursor:pointer;font-weight:600;font-size:14px;
+  transition:transform .15s,background .15s}
+.btn:hover{background:var(--pane-strong);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.sync{display:inline-flex;align-items:center;gap:8px}
+.sync i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.sync[data-s="ok"] i{background:var(--ok)} .sync[data-s="pending"] i{background:var(--warn)} .sync[data-s="err"] i{background:var(--bad)}
+
+/* ===== Cristal ===== */
+.pane{background:var(--pane);border:1px solid var(--edge);border-top-color:var(--edge-top);border-radius:var(--radius);
+  backdrop-filter:blur(var(--blur)) saturate(1.5);-webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);box-shadow:var(--shadow)}
+
+.app{display:grid;grid-template-columns:minmax(250px,310px) minmax(0,1fr);gap:20px;align-items:start}
+.tiles{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.tile{display:grid;grid-template-columns:1fr auto;grid-template-areas:"code num" "name num" "bar bar";gap:0 12px;
+  padding:14px 16px 14px;text-align:left;cursor:pointer;width:100%;
+  transition:transform .18s,box-shadow .18s,border-color .18s}
+.tile:hover{transform:translateY(-2px)}
+.tile[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 1px var(--c),var(--shadow)}
+.tile .code{grid-area:code;font:800 26px/1 var(--p-display);letter-spacing:.03em;color:var(--ct)}
+.tile .name{grid-area:name;font-size:12px;color:var(--muted);line-height:1.3;margin-top:3px}
+.tile .num{grid-area:num;align-self:center;text-align:right;font:900 40px/.9 var(--p-display);font-variant-numeric:tabular-nums}
+.tile .num small{display:block;font:600 11px/1.2 var(--p-sans);color:var(--muted);margin-top:3px}
+.tile .num.w{font-size:22px;letter-spacing:.02em;text-transform:uppercase;line-height:1}
+.tile .num.ok{color:var(--ok)} .tile .num.bad{color:var(--bad)} .tile .num.warn{color:var(--warn)}
+.tile .mini{grid-area:bar;margin-top:12px}
+
+/* barra del presupuesto de puntos */
+.bud{display:flex;height:16px;border-radius:99px;background:color-mix(in oklab,var(--ink) 9%,transparent);position:relative;overflow:visible}
+.bud b{display:block;height:100%;min-width:0;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.bud b:first-child{border-radius:99px 0 0 99px}
+.bud .s-real{background:var(--c)}
+.bud .s-hyp{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--c) 70%,transparent) 0 5px,color-mix(in oklab,var(--c) 28%,transparent) 5px 10px)}
+.bud .s-need{box-shadow:inset 0 0 0 2px var(--c),0 0 18px var(--c);background:color-mix(in oklab,var(--c) 22%,transparent);border-radius:0 99px 99px 0}
+.bud .s-imp{background:repeating-linear-gradient(135deg,var(--bad) 0 4px,transparent 4px 8px);opacity:.8;border-radius:0 99px 99px 0}
+.bud::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.85;border-radius:2px}
+.mini .bud{height:8px}.mini .bud::after{top:-2px;bottom:-2px}
+
+/* ===== Detalle ===== */
+.detail{padding:clamp(18px,3vw,30px);animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dhead{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:baseline}
+h2{margin:0;font:800 28px/1 var(--p-display);letter-spacing:.03em;text-transform:uppercase;color:var(--ct)}
+.dname{color:var(--muted);font-size:14px;margin-top:4px}
+.rule{font-size:13px;color:var(--muted);max-width:44ch}
+
+/* el número es la imagen */
+.hero{margin:18px 0 6px}
+.hero .lab{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.hero .big{font:900 clamp(96px,22vw,200px)/.82 var(--p-display);letter-spacing:-.01em;color:var(--ct);
+  text-shadow:0 0 60px color-mix(in oklab,var(--c) 55%,transparent);font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.hero .big.word{font-size:clamp(56px,13vw,120px);text-transform:uppercase}
+.hero .big.bad{color:var(--bad);text-shadow:none}
+.hero .big.ok{color:var(--ok)}
+.hero .sub{font-size:15px;max-width:52ch}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px;background:var(--c)}
+.legend .l-hyp::before{background:repeating-linear-gradient(135deg,var(--c) 0 3px,transparent 3px 6px)}
+.legend .l-need::before{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
+details{margin-top:10px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;min-height:28px}
+details code{display:block;margin-top:6px;padding:10px 12px;border-radius:var(--radius-s);background:var(--pane);border:1px solid var(--line);color:var(--ink);white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace}
+.borrow{margin-top:14px;padding:12px 14px;border-radius:var(--radius-s);background:color-mix(in oklab,var(--c) 14%,transparent);border:1px solid color-mix(in oklab,var(--c) 38%,transparent);font-size:14px}
+.borrow b{color:var(--ct)}
+
+/* componentes */
+h3{font:700 12px/1 var(--p-sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
+.comps{display:grid;gap:10px}
+.comp{display:grid;grid-template-columns:minmax(0,1.3fr) 96px minmax(0,1.6fr);gap:12px 16px;align-items:center;padding:12px 14px;
+  border-radius:var(--radius-s);border:1px solid var(--line);background:var(--pane)}
+.comp.target{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.comp .cn{font-weight:600;font-size:15px;line-height:1.25}
+.comp .cw{font-size:12px;color:var(--muted)}
+.pick{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px;cursor:pointer;min-height:24px}
+.pick input{accent-color:var(--c);width:16px;height:16px}
+.realin{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:var(--pane-strong);text-align:center;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.realin::placeholder{color:var(--muted);font-weight:400}
+.hyp{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);min-height:44px}
+.hyp input[type=range]{flex:1;accent-color:var(--c);height:28px;min-width:0}
+.hyp b{min-width:42px;text-align:right;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.quick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.quick button{min-height:36px;min-width:40px;border-radius:99px;border:1px solid var(--edge);background:var(--pane);cursor:pointer;font-weight:600}
+.quick button:hover{background:var(--pane-strong)}
+
+/* gráfica y avisos */
+.chart select{min-height:36px;padding:0 8px;border-radius:10px;border:1px solid var(--edge);background:var(--pane-strong);color:var(--ink);max-width:100%}
+.chart p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+svg text{fill:var(--muted);font:11px var(--p-sans)}
+.note{margin-top:8px;padding:11px 14px;border-radius:var(--radius-s);font-size:14px;border:1px solid var(--line);background:var(--pane)}
+.note.warn{border-color:color-mix(in oklab,var(--warn) 55%,transparent)}
+
+/* diálogo de la hoja */
+dialog{width:min(560px,calc(100vw - 24px));max-height:90vh;overflow:auto;border:1px solid var(--edge);border-radius:var(--radius);
+  background:color-mix(in oklab,var(--bg) 88%,var(--ink) 6%);color:var(--ink);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+dialog h2{color:var(--ink);font-size:26px;margin-bottom:6px}
+dialog ol{padding-left:20px;font-size:14px;color:var(--muted)} dialog li{margin:6px 0}
+dialog textarea{width:100%;height:120px;border-radius:12px;border:1px solid var(--edge);background:var(--pane);padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+dialog input[type=url]{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--edge);background:var(--pane)}
+.drow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msg{font-size:13px;margin-top:8px;min-height:20px}
+
+/* ===== Móvil ===== */
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .tiles{position:static;flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 10px;scrollbar-width:none}
+  .tiles::-webkit-scrollbar{display:none}
+  .tile{min-width:215px;width:215px;scroll-snap-align:start}
+  .comp{grid-template-columns:minmax(0,1fr) 92px}
+  .comp .hyp{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="field" id="field" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <h1>Notas del cuatri<small>Pon lo que ya tienes. Mira qué te falta en lo demás.</small></h1>
+    <div class="tools">
+      <button class="btn sync" id="btnSync" data-s="local"><i></i><span id="syncTxt">Solo este navegador</span></button>
+      <button class="btn" id="btnMore" aria-haspopup="menu">Copia</button>
+      <button class="btn" id="btnTheme" aria-label="Cambiar tema">Tema</button>
+    </div>
+  </header>
+  <main class="app">
+    <div class="tiles" id="tiles" role="group" aria-label="Asignaturas"></div>
+    <section class="pane detail s" id="detail" aria-live="polite"></section>
+  </main>
+</div>
+
+<dialog id="dlgSheet">
+  <h2>Guardar en Google Sheets</h2>
+  <p style="margin:0;color:var(--muted);font-size:14px">Una sola vez, sin claves ni sesiones. La web sigue funcionando sin esto; la hoja solo sirve de copia compartida entre móvil y ordenador.</p>
+  <ol>
+    <li>Crea una hoja de cálculo nueva. Menú <b>Extensiones → Apps Script</b>.</li>
+    <li>Borra lo que haya, pega este código y guarda.<br><textarea id="gsCode" readonly></textarea>
+      <div class="drow"><button class="btn" id="btnCopyGs">Copiar código</button></div></li>
+    <li><b>Implementar → Nueva implementación → Aplicación web</b>. Ejecutar como: <b>yo</b>. Acceso: <b>cualquier usuario</b>. Autoriza y copia la URL que acaba en <code>/exec</code>.</li>
+    <li>Pégala aquí:<br><input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/…/exec"></li>
+  </ol>
+  <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Quien tenga esa URL puede leer y escribir tus notas. No la compartas. Se guarda solo en este navegador.</p>
+  <div class="msg" id="sheetMsg"></div>
+  <div class="drow">
+    <button class="btn" id="btnSheetSave">Conectar</button>
+    <button class="btn" id="btnSheetOff">Desconectar</button>
+    <button class="btn" id="btnSheetClose">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dlgMore">
+  <h2>Copia de seguridad</h2>
+  <p style="margin:0;color:var(--muted);font-size:14px">Un fichero JSON con todas tus notas. Sirve para pasarlas de un navegador a otro.</p>
+  <div class="drow">
+    <button class="btn" id="btnExport">Exportar</button>
+    <button class="btn" id="btnImport">Importar</button>
+    <button class="btn" id="btnReset">Vaciar todo</button>
+    <button class="btn" id="btnMoreClose">Cerrar</button>
+    <input type="file" id="fileIn" accept=".json" hidden>
+  </div>
+</dialog>
+
+<script type="text/plain" id="gs">function sheet_(n){var s=SpreadsheetApp.getActive();return s.getSheetByName(n)||s.insertSheet(n);}
+function doGet(){
+  var v=sheet_('estado').getRange('A1').getValue();
+  return ContentService.createTextOutput(v||'{}').setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e){
+  var p=JSON.parse(e.postData.contents);
+  sheet_('estado').getRange('A1').setValue(e.postData.contents);
+  var t=sheet_('Notas'); t.clear();
+  if(p.rows&&p.rows.length) t.getRange(1,1,p.rows.length,p.rows[0].length).setValues(p.rows);
+  return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
+}</script>
+
+<script>
+/* ---------- Asignaturas: pesos y reglas de las guías docentes ---------- */
+const SUBJECTS = [
+  { id:'ADS', c:'#F4B63D', x:'12%', y:'18%', nombre:'Algorismes i Estructures de Dades', op:'>=', final:'final',
+    reglas:'Media ≥ 5. Debes presentarte al final y a la prueba de programación.',
+    avisos:['Recuperación: máximo 8, y la guía no dice cómo se combina con el resto, así que no se calcula.'],
+    comps:[ ['parcial','Examen parcial',30], ['final','Examen final',40], ['programacion','Prueba de programación',20], ['actividades','Actividades autónomas',10] ] },
+  { id:'SL', c:'#A3CF62', x:'88%', y:'22%', nombre:'Aprenentatge Estadístic', op:'>=', final:'final',
+    reglas:'Media ≥ 5. Si suspendes, la recuperación sustituye a ambos exámenes.', avisos:[],
+    comps:[ ['parcial','Examen parcial',25], ['final','Examen final',25], ['proyecto','Proyecto pequeño',20],
+            ['laboratorio','Cuestionarios de laboratorio',10], ['teoria','Cuestionarios de teoría',10], ['lectura','Cuestionario de lectura',10] ],
+    rec:(v)=>({ acceso:'La recuperación sustituye al parcial y al final (50% entre los dos).', needed:(5-0.20*v.proyecto-0.10*(v.laboratorio+v.teoria+v.lectura))/0.50 }) },
+  { id:'BP', c:'#EE5B43', x:'20%', y:'86%', nombre:'Biofísica', op:'>=', final:'final',
+    reglas:'Media ≥ 5. Se recupera con media ordinaria entre 3 y 5.', avisos:[],
+    comps:[ ['parcial','Examen parcial',20], ['final','Examen final',60], ['bloque','Sesiones prácticas y proyecto',20] ],
+    rec:(v,avg)=>({ acceso:'Acceso solo con media ordinaria entre 3 y 5 (con tus supuestos: '+fmt(avg)+').', accesoOk: avg>=3 && avg<5, needed:(5-0.20*v.bloque)/0.80 }) },
+  { id:'PGME', c:'#5C92F0', x:'82%', y:'70%', nombre:'Genètica de Poblacions i Evolució Molecular', op:'>', final:'final',
+    reglas:'Hay que participar en todas las actividades y la nota debe ser mayor que 5.',
+    avisos:['Con media exactamente 5,00 la guía no lo resuelve. Aquí se aplica lo literal: mayor que 5.',
+            'Recuperación: solo teoría y se conservan las prácticas. La guía no dice cómo se combina, así que no se calcula.'],
+    comps:[ ['parcial','Examen parcial',40], ['final','Examen final',40], ['practicas','Sesiones prácticas',20] ] },
+  { id:'CG', c:'#F7A28F', x:'52%', y:'46%', nombre:'Genòmica Computacional', op:'>=', final:'final',
+    reglas:'Media ≥ 5. Para recuperar hace falta un 2,5 o más en el final.', avisos:[],
+    comps:[ ['practicas','Prácticas / evaluación continua',60], ['final','Prueba de síntesis',40] ],
+    rec:(v,avg)=>({ acceso:'Acceso con media < 5 y final ≥ 2,5 (con tus supuestos: media '+fmt(avg)+', final '+fmt(v.final)+').', accesoOk: avg<5 && v.final>=2.5, needed:(5-0.60*v.practicas)/0.40 }) }
+];
+
+/* ---------- Utilidades ---------- */
+const fmt = x => (Math.round(x*100)/100).toFixed(2).replace('.',',');
+const parseNum = s => { const n = parseFloat(String(s).replace(',','.')); return isFinite(n) ? Math.min(10, Math.max(0, n)) : null; };
+const $ = id => document.getElementById(id);
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} };
+const KEY='notas-cuatri5-v1', SKEY='notas-sheet-url', TKEY='notas-theme';
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- Estado ---------- */
+function seed(){
+  const s = { sel:'ADS', subj:{}, updatedAt:0 };
+  for(const sub of SUBJECTS){ s.subj[sub.id] = { target:sub.final, comps:{} };
+    for(const [k] of sub.comps) s.subj[sub.id].comps[k] = { real:null, hyp:0 }; }
+  return s;
+}
+function sane(s){ // rellena lo que falte si el JSON viene de otra versión
+  const base = seed(); if(!s || !s.subj) return base;
+  for(const sub of SUBJECTS){ s.subj[sub.id] = s.subj[sub.id] || base.subj[sub.id];
+    for(const [k] of sub.comps) s.subj[sub.id].comps[k] = s.subj[sub.id].comps[k] || {real:null,hyp:0}; }
+  s.sel = s.sel || 'ADS'; s.updatedAt = s.updatedAt || 0; return s;
+}
+let state = (()=>{ try{ return sane(JSON.parse(lsGet(KEY))); }catch(e){ return seed(); } })();
+function save(){ state.updatedAt = Date.now(); lsSet(KEY, JSON.stringify(state)); schedulePush(); }
+
+/* ---------- Cálculo ---------- */
+function vals(sub){ const st=state.subj[sub.id], v={}; for(const [k] of sub.comps){ const c=st.comps[k]; v[k]=c.real ?? c.hyp ?? 0; } return v; }
+function summary(sub){
+  const st=state.subj[sub.id], v=vals(sub); let earned=0, proj=0;
+  for(const [k,,w] of sub.comps){ proj+=w/100*v[k]; if(st.comps[k].real!=null) earned+=w/100*st.comps[k].real; }
+  return {earned,proj};
+}
+function needed(sub,key){
+  const v=vals(sub); let rest=0,w=0;
+  for(const [k,,pw] of sub.comps){ if(k===key) w=pw/100; else rest+=pw/100*v[k]; }
+  const raw=(5-rest)/w, r100=raw*100, e=1e-9;
+  let cand = sub.op==='>' ? Math.floor(r100+e)+1 : Math.ceil(r100-e); cand/=100;
+  return { raw, rest, w, value:Math.max(0,cand), already:cand<=0, impossible:cand>10 };
+}
+function verdict(sub,key){ const n=needed(sub,key); return { n, cls: n.impossible?'bad': n.already?'ok': n.value>8?'warn':'ok' }; }
+const passNow = sub => { const p=summary(sub).proj; return sub.op==='>' ? p>5 : p>=5; };
+
+/* ---------- Barra del presupuesto: 10 puntos, marca en el 5 ---------- */
+function budget(sub){
+  const st=state.subj[sub.id], v=vals(sub), n=needed(sub,st.target), segs=[];
+  for(const [k,,w] of sub.comps){
+    const real=st.comps[k].real!=null;
+    if(k===st.target){
+      if(real) segs.push([w/100*st.comps[k].real,'real']);
+      else if(n.impossible) segs.push([w/100*10,'imp']);
+      else if(!n.already) segs.push([n.value*w/100,'need']);
+    } else segs.push([w/100*v[k], real?'real':'hyp']);
+  }
+  return segs.filter(s=>s[0]>0).map(s=>`<b class="s-${s[1]}" style="width:${s[0]*10}%"></b>`).join('');
+}
+
+/* ---------- Número animado ---------- */
+function tween(el,to){
+  const from = parseFloat(el.dataset.v); el.dataset.v = to;
+  if(reduced || !isFinite(from) || from===to){ el.textContent = fmt(to); return; }
+  const t0=performance.now(), d=320;
+  (function f(t){ const k=Math.min(1,(t-t0)/d), e=1-Math.pow(1-k,3);
+    el.textContent = fmt(from+(to-from)*e); if(k<1) requestAnimationFrame(f); })(t0);
+}
+
+/* ---------- Campo de luz y fichas ---------- */
+function renderField(){
+  if(!$('field').children.length)
+    $('field').innerHTML = SUBJECTS.map(s=>`<i id="f-${s.id}" style="--c:${s.c};--x:${s.x};--y:${s.y}"></i>`).join('');
+  const base=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glow-base'))||.16;
+  const gain=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glow-gain'))||.5;
+  for(const s of SUBJECTS){
+    const p=Math.max(0,Math.min(1,summary(s).proj/5));
+    $('f-'+s.id).style.setProperty('--glow', (base+gain*p+(state.sel===s.id?.14:0)).toFixed(3));
+  }
+}
+function tileNum(sub){
+  if(passNow(sub)) return ['ok','Aprobada','con tus supuestos'];
+  const vd=verdict(sub,state.subj[sub.id].target);
+  if(vd.n.impossible) return ['bad','Imposible','por esta vía'];
+  if(vd.n.already) return ['ok','Aprobada','con lo que sumas'];
+  const t = sub.comps.find(c=>c[0]===state.subj[sub.id].target)[1];
+  return [vd.cls, fmt(vd.n.value), 'en '+t.toLowerCase()];
+}
+function renderTiles(){
+  $('tiles').innerHTML = SUBJECTS.map(sub=>{
+    const [cls,num,lab]=tileNum(sub);
+    return `<button class="pane tile s" style="--c:${sub.c}" data-id="${sub.id}" aria-pressed="${state.sel===sub.id}">
+      <span class="code">${sub.id}</span><span class="name">${sub.nombre}</span>
+      <span class="num ${cls}${/\d/.test(num)?'':' w'}">${num}<small>${lab}</small></span>
+      <span class="mini"><span class="bud">${budget(sub)}</span></span></button>`;
+  }).join('');
+  document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{ state.sel=b.dataset.id; save(); renderAll(true); });
+  renderField();
+}
+
+/* ---------- Detalle ---------- */
+function renderDetail(fresh){
+  const sub=SUBJECTS.find(s=>s.id===state.sel), st=state.subj[sub.id], d=$('detail');
+  d.style.setProperty('--c',sub.c);
+  d.style.animation = fresh ? 'none' : ''; if(fresh){ void d.offsetWidth; d.style.animation=''; }
+  const rows = sub.comps.map(([k,name,w])=>{
+    const c=st.comps[k], isT=st.target===k, pend=c.real==null;
+    return `<div class="comp ${isT?'target':''}">
+      <div><div class="cn">${name}</div><div class="cw">Peso ${w}%</div>
+        <label class="pick"><input type="radio" name="tgt" value="${k}" ${isT?'checked':''}> Quiero saber esta nota</label></div>
+      <input class="realin" type="text" inputmode="decimal" placeholder="—" data-k="${k}" aria-label="Nota real de ${name}" value="${c.real==null?'':String(c.real).replace('.',',')}">
+      <div class="hyp">${pend&&!isT ? `<span>Supuesto</span><input type="range" min="0" max="10" step="0.25" value="${c.hyp}" data-k="${k}" class="hypr" aria-label="Supuesto para ${name}"><b id="hv-${k}">${fmt(c.hyp)}</b>`
+        : isT&&pend ? '<span>Esta es la incógnita</span>' : '<span>Nota real puesta</span>'}</div></div>`;
+  }).join('');
+  d.innerHTML = `
+    <div class="dhead"><div><h2>${sub.id}</h2><div class="dname">${sub.nombre}</div></div><div class="rule">${sub.reglas}</div></div>
+    <div class="hero" id="hero"></div>
+    <h3>Tus notas</h3><div class="comps">${rows}</div>
+    <div class="quick"><span>Poner todos los supuestos a</span>${[0,5,7,10].map(x=>`<button data-all="${x}">${x}</button>`).join('')}</div>
+    <div id="extras"></div>`;
+  d.querySelectorAll('.realin').forEach(i=>i.onchange=()=>{ st.comps[i.dataset.k].real=parseNum(i.value); save(); renderAll(); });
+  d.querySelectorAll('.hypr').forEach(i=>i.oninput=()=>{ st.comps[i.dataset.k].hyp=parseFloat(i.value); $('hv-'+i.dataset.k).textContent=fmt(parseFloat(i.value)); save(); renderTiles(); renderResult(); });
+  d.querySelectorAll('input[name=tgt]').forEach(i=>i.onchange=()=>{ st.target=i.value; save(); renderAll(); });
+  d.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{ for(const k in st.comps) st.comps[k].hyp=+b.dataset.all; save(); renderAll(); });
+  renderResult();
+}
+function renderAll(fresh){ renderTiles(); renderDetail(fresh); }
+
+function renderResult(){
+  const sub=SUBJECTS.find(s=>s.id===state.sel), st=state.subj[sub.id];
+  const tgt=sub.comps.find(c=>c[0]===st.target), tn=tgt[1], vd=verdict(sub,st.target), n=vd.n;
+  const prev=$('bigv') ? $('bigv').dataset.v : undefined;
+  let big, sub1;
+  if(n.impossible){ big=`<div class="big word bad">Imposible</div>`; sub1=`Ni con un 10 en «${tn}» llegas al aprobado con lo que has puesto en el resto.`; }
+  else if(n.already){ big=`<div class="big word ok">Aprobada</div>`; sub1=`Con tus supuestos, el resto ya suma lo bastante aunque saques 0 en «${tn}». Siguen valiendo los requisitos de participación.`; }
+  else { big=`<div class="big" id="bigv" data-v="${prev??''}">${fmt(n.value)}</div>`; sub1=`en «${tn}» para ${sub.op==='>'?'pasar de 5':'llegar al 5'}, con lo que has puesto en el resto.`; }
+  const formula=`nota ${sub.op} (5 − suma de los demás) / peso\n= (5 − ${fmt(n.rest)}) / ${n.w.toFixed(2).replace('.',',')} = ${fmt(n.raw)}\n`+(sub.op==='>'?'Como es mayor que 5, se toma la centésima siguiente: ':'Se redondea hacia arriba a la centésima: ')+fmt(n.value);
+  // puntos prestados: bajar un componente pendiente cuesta weight_S/weight_T en el objetivo
+  const others=sub.comps.filter(c=>c[0]!==st.target && st.comps[c[0]].real==null);
+  let borrow='';
+  if(others.length && !n.impossible){ const S=others.reduce((a,b)=>b[2]>a[2]?b:a);
+    borrow=`<div class="borrow">Cada punto que bajes en <b>«${S[1]}»</b> lo pagas con <b>+${fmt(S[2]/tgt[2])}</b> en «${tn}».</div>`; }
+  $('hero').innerHTML = `<div class="lab">${n.impossible||n.already?'Estado':'Necesitas sacar'}</div>${big}<div class="sub">${sub1}</div>
+    <div class="bud" style="margin-top:18px">${budget(sub)}</div>
+    <div class="legend"><span>Ganado</span><span class="l-hyp">Supuesto</span><span class="l-need">Lo que falta</span><span style="margin-left:auto">| marca = 5 de 10</span></div>
+    ${borrow}<details><summary>Ver la cuenta</summary><code>${formula}</code></details>`;
+  const bv=$('bigv'); if(bv){ const to=n.value; if(prev!==undefined && prev!=='') { bv.dataset.v=prev; tween(bv,to); } else { bv.dataset.v=to; } }
+
+  let html='';
+  if(others.length){
+    const sv = others.find(c=>c[0]===state.scen) ? state.scen : others.reduce((a,b)=>b[2]>a[2]?b:a)[0]; state.scen=sv;
+    html+=`<h3>Escenarios</h3><div class="chart"><p>Qué necesitas en «${tn}» según lo que saques en
+      <select id="scenSel" aria-label="Componente a variar">${others.map(c=>`<option value="${c[0]}" ${c[0]===sv?'selected':''}>${c[1]}</option>`).join('')}</select></p>${chart(sub,st.target,sv)}</div>`;
+  }
+  if(sub.rec){
+    const v=vals(sub), avg=summary(sub).proj, r=sub.rec(v,avg), val=Math.ceil(r.needed*100-1e-9)/100;
+    const t = val>10?'Con tus supuestos no se aprueba ni por recuperación':val<=0?'Ya aprobada sin recuperación':`Necesitas un ${fmt(val)} en la recuperación`;
+    html+=`<h3>Plan B: recuperación</h3><div class="note">${r.acceso}${r.accesoOk===false?' <b>Con tus supuestos no cumples el acceso.</b>':''}<br><b>${t}.</b></div>`;
+  }
+  for(const a of sub.avisos) html+=`<div class="note warn">${a}</div>`;
+  $('extras').innerHTML=html;
+  const sel=$('scenSel'); if(sel) sel.onchange=()=>{ state.scen=sel.value; renderResult(); };
+}
+
+/* ---------- Gráfica de escenarios ---------- */
+function chart(sub,tk,vk){
+  const st=state.subj[sub.id], orig=st.comps[vk].hyp, pts=[];
+  for(let x=0;x<=10;x+=0.5){ st.comps[vk].hyp=x; const n=needed(sub,tk); pts.push([x,n.already?0:n.value,n.impossible]); }
+  st.comps[vk].hyp=orig;
+  const W=560,H=200,L=30,R=8,T=10,B=26,X=x=>L+x/10*(W-L-R),Y=y=>T+(1-Math.min(y,10.5)/10.5)*(H-T-B);
+  const grid=[0,5,10].map(y=>`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${y}</text>`).join('');
+  const xs=[0,2,4,6,8,10].map(x=>`<text x="${X(x)}" y="${H-8}" text-anchor="middle">${x}</text>`).join('');
+  const line=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[2]?10.5:p[1]).toFixed(1)}`).join(' ');
+  const dots=pts.filter((_,i)=>i%2===0).map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[2]?10.5:p[1])}" r="4" fill="${p[2]?'var(--bad)':'var(--ct)'}"><title>${p[2]?'Imposible':'Necesitas '+fmt(p[1])}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Nota necesaria según el supuesto">${grid}${xs}
+    <line x1="${L}" x2="${W-R}" y1="${Y(10)}" y2="${Y(10)}" stroke="var(--bad)" stroke-dasharray="4 4" opacity=".7"/>
+    <path d="${line}" fill="none" stroke="var(--ct)" stroke-width="3" stroke-linejoin="round"/>${dots}
+    <text x="${W-R}" y="${Y(10)-5}" text-anchor="end">por encima de 10 no se llega</text></svg>`;
+}
+
+/* ---------- Google Sheets (Apps Script, sin claves ni sesiones) ---------- */
+const sheetUrl = () => lsGet(SKEY)||'';
+let pushT, lastOk=0;
+function setSync(s,extra){
+  const b=$('btnSync'); b.dataset.s=s;
+  $('syncTxt').textContent = ({local:'Solo este navegador',pending:'Guardando…',ok:'Hoja al día'+(extra||''),err:'Hoja sin conexión'})[s];
+}
+function rows(){
+  const out=[['Asignatura','Componente','Peso %','Nota real','Supuesto','Nota usada']];
+  for(const sub of SUBJECTS){ const st=state.subj[sub.id];
+    for(const [k,name,w] of sub.comps){ const c=st.comps[k];
+      out.push([sub.id,name,w,c.real==null?'':c.real,c.real==null?c.hyp:'',c.real??c.hyp]); } }
+  return out;
+}
+function schedulePush(){ if(!sheetUrl()) return; setSync('pending'); clearTimeout(pushT); pushT=setTimeout(push,1200); }
+async function push(){
+  try{ await fetch(sheetUrl(),{method:'POST',body:JSON.stringify({state,rows:rows()})}); lastOk=Date.now(); setSync('ok'); }
+  catch(e){ setSync('err'); }
+}
+async function pull(){
+  if(!sheetUrl()){ setSync('local'); return; }
+  try{
+    const r=await fetch(sheetUrl()); const remote=await r.json();
+    if(remote && remote.state && remote.state.updatedAt > state.updatedAt){
+      state=sane(remote.state); lsSet(KEY,JSON.stringify(state)); renderAll(true); setSync('ok');
+    } else if(state.updatedAt>0){ push(); } else setSync('ok');
+  }catch(e){ setSync('err'); }
+}
+
+/* ---------- Diálogos y herramientas ---------- */
+$('gsCode').value = $('gs').textContent;
+$('btnSync').onclick=()=>{ $('sheetUrl').value=sheetUrl(); $('sheetMsg').textContent=''; $('dlgSheet').showModal(); };
+$('btnSheetClose').onclick=()=>$('dlgSheet').close();
+$('btnCopyGs').onclick=async()=>{ try{ await navigator.clipboard.writeText($('gs').textContent); $('sheetMsg').textContent='Código copiado.'; }catch(e){ $('gsCode').select(); $('sheetMsg').textContent='Selecciónalo y copia a mano.'; } };
+$('btnSheetSave').onclick=async()=>{
+  const u=$('sheetUrl').value.trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u)){ $('sheetMsg').textContent='La URL debe acabar en /exec y empezar por https://script.google.com/macros/s/'; return; }
+  lsSet(SKEY,u); $('sheetMsg').textContent='Probando…';
+  try{ await pull(); $('sheetMsg').textContent = $('btnSync').dataset.s==='err' ? 'No he podido leer la hoja. Revisa que el acceso sea «cualquier usuario».' : 'Conectada.'; }
+  catch(e){ $('sheetMsg').textContent='No he podido conectar.'; }
+};
+$('btnSheetOff').onclick=()=>{ try{ localStorage.removeItem(SKEY); }catch(e){} setSync('local'); $('sheetUrl').value=''; $('sheetMsg').textContent='Desconectada. Tus notas siguen aquí.'; };
+
+$('btnMore').onclick=()=>$('dlgMore').showModal();
+$('btnMoreClose').onclick=()=>$('dlgMore').close();
+$('btnExport').onclick=()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download='notas-cuatri5.json'; a.click(); };
+$('btnImport').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{ const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{ try{ state=sane(JSON.parse(t)); save(); renderAll(true); $('dlgMore').close(); }catch(_){ alert('El fichero no es válido.'); } }); e.target.value=''; };
+$('btnReset').onclick=()=>{ if(confirm('¿Vaciar todas las notas? No se puede deshacer.')){ state=seed(); save(); renderAll(true); $('dlgMore').close(); } };
+
+function applyTheme(t){ if(t==='light'||t==='dark') document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme; }
+applyTheme(lsGet(TKEY));
+$('btnTheme').onclick=()=>{ const cur=document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:light)').matches?'light':'dark');
+  const next=cur==='dark'?'light':'dark'; lsSet(TKEY,next); applyTheme(next); renderField(); };
+
+setSync(sheetUrl()?'pending':'local');
+renderAll(true);
+pull();
+</script>
+</body>
+</html>
